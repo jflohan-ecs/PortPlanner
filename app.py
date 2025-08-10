@@ -26,10 +26,22 @@ def main():
     
     # Sidebar for navigation
     st.sidebar.title("Navigation")
-    page = st.sidebar.selectbox(
-        "Select Section",
-        ["Parameter Input", "Results & Analysis", "Export Results"]
-    )
+    
+    # Initialize page state
+    if 'current_page' not in st.session_state:
+        st.session_state.current_page = "Parameter Input"
+    
+    # Navigation buttons
+    if st.sidebar.button("📋 Parameter Input", use_container_width=True):
+        st.session_state.current_page = "Parameter Input"
+    
+    if st.sidebar.button("📊 Results & Analysis", use_container_width=True):
+        st.session_state.current_page = "Results & Analysis"
+    
+    if st.sidebar.button("📤 Export Results", use_container_width=True):
+        st.session_state.current_page = "Export Results"
+    
+    page = st.session_state.current_page
     
     if page == "Parameter Input":
         parameter_input_page()
