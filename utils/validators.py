@@ -11,7 +11,7 @@ def validate_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
     
     # Check if all required parameter categories are present
     required_categories = [
-        'fixed_buildings', 'road_lanes', 'trade_distribution', 
+        'vessel_operations', 'fixed_buildings', 'road_lanes', 'trade_distribution', 
         'storage_design', 'operational_factors'
     ]
     
@@ -21,7 +21,9 @@ def validate_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
             continue
             
         # Validate each category
-        if category == 'fixed_buildings':
+        if category == 'vessel_operations':
+            errors.extend(_validate_vessel_operations(parameters[category]))
+        elif category == 'fixed_buildings':
             errors.extend(_validate_fixed_buildings(parameters[category]))
         elif category == 'road_lanes':
             errors.extend(_validate_road_lanes(parameters[category]))
@@ -42,6 +44,46 @@ def validate_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
         'errors': errors,
         'warnings': warnings
     }
+
+def _validate_vessel_operations(vessel_ops: Dict[str, Any]) -> List[str]:
+    """Validate vessel operations parameters."""
+    errors = []
+    
+    # Required parameters with their validation rules
+    validations = {
+        'vessel_capacity': (100, 15000, "Vessel capacity must be between 100 and 15,000 units"),
+        'vessel_loa': (50, 400, "Vessel length overall must be between 50 and 400 meters"),
+        'vessel_beam': (10, 60, "Vessel beam must be between 10 and 60 meters"),
+        'vessel_draft': (5.0, 15.0, "Vessel draft must be between 5.0 and 15.0 meters"),
+        'discharge_rate_cars': (50, 1000, "Car discharge rate must be between 50 and 1,000 units/hour"),
+        'discharge_rate_hh': (10, 200, "HH discharge rate must be between 10 and 200 units/hour"),
+        'loading_rate_cars': (50, 1000, "Car loading rate must be between 50 and 1,000 units/hour"),
+        'loading_rate_hh': (10, 200, "HH loading rate must be between 10 and 200 units/hour"),
+        'annual_vessels': (12, 500, "Annual vessels must be between 12 and 500 calls per year"),
+        'peak_vessels_per_month': (1, 50, "Peak vessels per month must be between 1 and 50"),
+        'berth_occupancy_target': (0.3, 0.95, "Berth occupancy target must be between 30% and 95%"),
+        'turnaround_time': (12, 120, "Turnaround time must be between 12 and 120 hours"),
+        'simultaneous_vessels': (1, 10, "Simultaneous vessels must be between 1 and 10"),
+        'cargo_mix_cars': (0.5, 0.95, "Cargo mix cars must be between 50% and 95%")
+    }
+    
+    for param, (min_val, max_val, error_msg) in validations.items():
+        if param not in vessel_ops:
+            errors.append(f"Missing vessel operations parameter: {param}")
+        elif not (min_val <= vessel_ops[param] <= max_val):
+            errors.append(error_msg)
+    
+    # Additional cross-validation for vessel operations
+    if 'discharge_rate_cars' in vessel_ops and 'loading_rate_cars' in vessel_ops:
+        if vessel_ops['loading_rate_cars'] > vessel_ops['discharge_rate_cars'] * 1.2:
+            errors.append("Loading rate significantly higher than discharge rate - please verify")
+    
+    if 'vessel_capacity' in vessel_ops and 'discharge_rate_cars' in vessel_ops:
+        discharge_time = vessel_ops['vessel_capacity'] / vessel_ops['discharge_rate_cars']
+        if discharge_time > 48:  # More than 48 hours to discharge
+            errors.append("Discharge time exceeds 48 hours - consider increasing discharge rate")
+    
+    return errors
 
 def _validate_fixed_buildings(buildings: Dict[str, float]) -> List[str]:
     """Validate fixed building parameters."""

@@ -40,15 +40,23 @@ class PortCalculations:
     
     def _calculate_storage_requirements(self) -> Dict[str, float]:
         """
-        Calculate storage area requirements based on trade distribution and dwell times.
+        Calculate storage area requirements based on vessel operations and trade distribution.
         """
+        vessel_ops = self.params['vessel_operations']
         trade_dist = self.params['trade_distribution']
         storage_design = self.params['storage_design']
         operational = self.params['operational_factors']
         
+        # Calculate annual throughput based on vessel operations
+        annual_throughput = vessel_ops['annual_vessels'] * vessel_ops['vessel_capacity']
+        
         # Use mode values for base calculations
         import_ratio = trade_dist['import_split']['mode']
         export_ratio = 1 - import_ratio
+        
+        # Cargo mix from vessel operations
+        cargo_mix_cars = vessel_ops['cargo_mix_cars']
+        cargo_mix_hh = 1 - cargo_mix_cars
         
         # Average dwell times (using mode values)
         car_dwell_import = trade_dist['car_dwell_import']['mode']
@@ -66,15 +74,11 @@ class PortCalculations:
         # Peak factor application
         peak_factor = storage_design['peak_factor']
         
-        # Assume annual throughput of 100,000 units for base calculation
-        # In practice, this would be an input parameter
-        annual_throughput = 100000
-        
-        # Calculate annual flows
-        car_import_annual = annual_throughput * import_ratio * 0.8  # 80% cars
-        car_export_annual = annual_throughput * export_ratio * 0.8
-        hh_import_annual = annual_throughput * import_ratio * 0.2   # 20% heavy haulers
-        hh_export_annual = annual_throughput * export_ratio * 0.2
+        # Calculate annual flows based on vessel operations and cargo mix
+        car_import_annual = annual_throughput * import_ratio * cargo_mix_cars
+        car_export_annual = annual_throughput * export_ratio * cargo_mix_cars
+        hh_import_annual = annual_throughput * import_ratio * cargo_mix_hh
+        hh_export_annual = annual_throughput * export_ratio * cargo_mix_hh
         
         # Calculate peak storage requirements (accounting for dwell time and peak factor)
         car_import_peak = (car_import_annual * car_dwell_import / 365) * peak_factor
@@ -115,7 +119,12 @@ class PortCalculations:
             'total_capacity': car_import_peak + car_export_peak + hh_import_peak + hh_export_peak,
             'design_import_capacity': car_import_peak + hh_import_peak + md_capacity * 0.5,
             'design_export_capacity': car_export_peak + hh_export_peak + md_capacity * 0.5,
-            'design_total_capacity': car_import_peak + car_export_peak + hh_import_peak + hh_export_peak + md_capacity
+            'design_total_capacity': car_import_peak + car_export_peak + hh_import_peak + hh_export_peak + md_capacity,
+            'annual_throughput': annual_throughput,
+            'car_import_annual': car_import_annual,
+            'car_export_annual': car_export_annual,
+            'hh_import_annual': hh_import_annual,
+            'hh_export_annual': hh_export_annual
         }
     
     def _calculate_building_requirements(self) -> Dict[str, float]:
@@ -160,12 +169,35 @@ class PortCalculations:
     
     def _calculate_operational_metrics(self) -> Dict[str, float]:
         """
-        Calculate operational performance metrics.
+        Calculate operational performance metrics including vessel operations.
         """
+        vessel_ops = self.params['vessel_operations']
         road_params = self.params['road_lanes']
         storage_design = self.params['storage_design']
         
-        # Peak throughput calculation
+        # Vessel-based throughput calculations
+        discharge_rate_cars = vessel_ops['discharge_rate_cars']
+        discharge_rate_hh = vessel_ops['discharge_rate_hh']
+        loading_rate_cars = vessel_ops['loading_rate_cars']
+        loading_rate_hh = vessel_ops['loading_rate_hh']
+        cargo_mix_cars = vessel_ops['cargo_mix_cars']
+        
+        # Calculate weighted discharge and loading rates
+        weighted_discharge_rate = (discharge_rate_cars * cargo_mix_cars + 
+                                 discharge_rate_hh * (1 - cargo_mix_cars))
+        weighted_loading_rate = (loading_rate_cars * cargo_mix_cars + 
+                               loading_rate_hh * (1 - cargo_mix_cars))
+        
+        # Vessel turnaround calculations
+        vessel_capacity = vessel_ops['vessel_capacity']
+        target_turnaround = vessel_ops['turnaround_time']
+        
+        # Calculate required discharge/loading time based on capacity
+        discharge_time_required = vessel_capacity / weighted_discharge_rate
+        loading_time_required = vessel_capacity / weighted_loading_rate
+        total_cargo_handling_time = discharge_time_required + loading_time_required
+        
+        # Peak throughput calculation (traditional method for comparison)
         working_hours_per_day = road_params['working_hours']
         working_days_per_week = road_params['working_days']
         cars_per_hgv = road_params['cars_per_hgv']
@@ -180,10 +212,28 @@ class PortCalculations:
         peak_factor = storage_design['peak_factor']
         storage_utilization = 1 / peak_factor  # Inverse relationship
         
+        # Berth utilization calculations
+        annual_vessels = vessel_ops['annual_vessels']
+        berth_occupancy_target = vessel_ops['berth_occupancy_target']
+        simultaneous_vessels = vessel_ops['simultaneous_vessels']
+        
+        # Calculate required berth capacity
+        total_vessel_time_hours = annual_vessels * target_turnaround
+        available_berth_hours = 365 * 24 * simultaneous_vessels * berth_occupancy_target
+        berth_utilization_actual = total_vessel_time_hours / (365 * 24 * simultaneous_vessels)
+        
         return {
             'peak_hgv_throughput': peak_hgv_throughput,
             'storage_utilization': storage_utilization,
-            'working_efficiency': working_hours_per_day / 24 * working_days_per_week / 7
+            'working_efficiency': working_hours_per_day / 24 * working_days_per_week / 7,
+            'weighted_discharge_rate': weighted_discharge_rate,
+            'weighted_loading_rate': weighted_loading_rate,
+            'discharge_time_required': discharge_time_required,
+            'loading_time_required': loading_time_required,
+            'total_cargo_handling_time': total_cargo_handling_time,
+            'berth_utilization_actual': berth_utilization_actual,
+            'berth_capacity_sufficient': berth_utilization_actual <= berth_occupancy_target,
+            'annual_capacity': annual_vessels * vessel_capacity
         }
     
     def _calculate_total_terminal_area(self, results: Dict[str, float]) -> float:

@@ -42,7 +42,8 @@ def parameter_input_page():
     st.header("Terminal Parameters Input")
     
     # Create tabs for different parameter categories
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+        "Vessel Operations",
         "Fixed Buildings", 
         "Road Lanes", 
         "Trade Distribution", 
@@ -51,6 +52,55 @@ def parameter_input_page():
     ])
     
     with tab1:
+        st.subheader("Vessel Operations & Capacity")
+        
+        st.write("**Primary Vessel Specifications**")
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            vessel_capacity = st.number_input("Vessel Capacity (units)", min_value=100, value=6000, step=100, help="Total vehicle capacity per vessel")
+            vessel_loa = st.number_input("Length Overall (m)", min_value=50, value=200, step=5, help="Vessel length overall")
+            vessel_beam = st.number_input("Beam (m)", min_value=10, value=32, step=1, help="Vessel beam width")
+            vessel_draft = st.number_input("Draft (m)", min_value=5.0, value=9.5, step=0.1, help="Vessel draft")
+        
+        with col2:
+            discharge_rate_cars = st.number_input("Car Discharge Rate (units/hour)", min_value=50, value=300, step=10, help="Cars discharged per hour")
+            discharge_rate_hh = st.number_input("HH Discharge Rate (units/hour)", min_value=10, value=80, step=5, help="Heavy haulers discharged per hour")
+            loading_rate_cars = st.number_input("Car Loading Rate (units/hour)", min_value=50, value=250, step=10, help="Cars loaded per hour")
+            loading_rate_hh = st.number_input("HH Loading Rate (units/hour)", min_value=10, value=70, step=5, help="Heavy haulers loaded per hour")
+        
+        st.write("**Annual Vessel Schedule**")
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            annual_vessels = st.number_input("Annual Vessel Calls", min_value=12, value=52, step=1, help="Number of vessel calls per year")
+            peak_vessels_per_month = st.number_input("Peak Vessels per Month", min_value=1, value=6, step=1, help="Maximum vessels in peak month")
+            berth_occupancy_target = st.number_input("Berth Occupancy Target (%)", min_value=50, max_value=95, value=75, step=5, help="Target berth utilization") / 100
+        
+        with col2:
+            turnaround_time = st.number_input("Target Turnaround Time (hours)", min_value=12, value=48, step=2, help="Target vessel turnaround time")
+            simultaneous_vessels = st.number_input("Simultaneous Vessels", min_value=1, value=2, step=1, help="Number of vessels that can be handled simultaneously")
+            cargo_mix_cars = st.number_input("Cargo Mix - Cars (%)", min_value=50, max_value=95, value=80, step=5, help="Percentage of cargo that is cars vs heavy haulers") / 100
+        
+        # Store vessel operations parameters
+        st.session_state.parameters['vessel_operations'] = {
+            'vessel_capacity': vessel_capacity,
+            'vessel_loa': vessel_loa,
+            'vessel_beam': vessel_beam,
+            'vessel_draft': vessel_draft,
+            'discharge_rate_cars': discharge_rate_cars,
+            'discharge_rate_hh': discharge_rate_hh,
+            'loading_rate_cars': loading_rate_cars,
+            'loading_rate_hh': loading_rate_hh,
+            'annual_vessels': annual_vessels,
+            'peak_vessels_per_month': peak_vessels_per_month,
+            'berth_occupancy_target': berth_occupancy_target,
+            'turnaround_time': turnaround_time,
+            'simultaneous_vessels': simultaneous_vessels,
+            'cargo_mix_cars': cargo_mix_cars
+        }
+    
+    with tab2:
         st.subheader("Fixed Building Areas (ha)")
         col1, col2 = st.columns(2)
         
@@ -75,7 +125,7 @@ def parameter_input_page():
             'fumigation': fumigation, 'central_reception': central_reception, 'gatehouse': gatehouse
         }
     
-    with tab2:
+    with tab3:
         st.subheader("Road Lanes Configuration")
         col1, col2 = st.columns(2)
         
@@ -107,7 +157,7 @@ def parameter_input_page():
             'lane_width': lane_width, 'circulation_allowance': circulation_allowance
         }
     
-    with tab3:
+    with tab4:
         st.subheader("Trade Distribution Parameters")
         
         # Import/Export split
@@ -166,7 +216,7 @@ def parameter_input_page():
             'hh_dwell_export': {'min': hh_dwell_export_min, 'mode': hh_dwell_export_mode, 'max': hh_dwell_export_max}
         }
     
-    with tab4:
+    with tab5:
         st.subheader("Storage Design Parameters")
         
         # Storage density
@@ -192,7 +242,7 @@ def parameter_input_page():
             'peak_factor': peak_factor
         }
     
-    with tab5:
+    with tab6:
         st.subheader("Operational Factors")
         
         # Multi-deck parameters
@@ -280,7 +330,8 @@ def results_analysis_page():
     st.subheader("🏗️ Detailed Infrastructure Breakdown")
     
     # Create tabs for different result categories
-    tab1, tab2, tab3, tab4 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "Vessel Operations",
         "Storage Analysis",
         "Building Requirements", 
         "Traffic Analysis",
@@ -288,6 +339,62 @@ def results_analysis_page():
     ])
     
     with tab1:
+        st.write("**Vessel Operations Analysis**")
+        
+        # Display annual throughput based on vessel operations
+        vessel_ops = st.session_state.parameters['vessel_operations']
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.metric("Annual Throughput", f"{results['annual_throughput']:,} units", help="Total annual capacity based on vessel calls and capacity")
+            st.metric("Vessel Capacity", f"{vessel_ops['vessel_capacity']:,} units", help="Individual vessel capacity")
+            st.metric("Annual Vessel Calls", f"{vessel_ops['annual_vessels']}", help="Number of vessel calls per year")
+            st.metric("Berth Utilization", f"{results['berth_utilization_actual']:.1%}", help="Actual berth utilization based on schedule")
+        
+        with col2:
+            st.metric("Discharge Rate (Weighted)", f"{results['weighted_discharge_rate']:.0f} units/hour", help="Weighted average discharge rate")
+            st.metric("Loading Rate (Weighted)", f"{results['weighted_loading_rate']:.0f} units/hour", help="Weighted average loading rate")
+            st.metric("Total Cargo Handling Time", f"{results['total_cargo_handling_time']:.1f} hours", help="Time required for discharge and loading per vessel")
+            
+            # Berth capacity indicator
+            if results['berth_capacity_sufficient']:
+                st.success("✅ Berth capacity is sufficient")
+            else:
+                st.error("❌ Berth capacity may be insufficient")
+        
+        # Vessel operations breakdown
+        st.write("**Annual Flow Breakdown**")
+        flow_data = {
+            'Flow Type': ['Car Import', 'Car Export', 'HH Import', 'HH Export'],
+            'Annual Volume (units)': [
+                results['car_import_annual'],
+                results['car_export_annual'],
+                results['hh_import_annual'],
+                results['hh_export_annual']
+            ],
+            'Percentage': [
+                f"{(results['car_import_annual']/results['annual_throughput']*100):.1f}%",
+                f"{(results['car_export_annual']/results['annual_throughput']*100):.1f}%",
+                f"{(results['hh_import_annual']/results['annual_throughput']*100):.1f}%",
+                f"{(results['hh_export_annual']/results['annual_throughput']*100):.1f}%"
+            ]
+        }
+        
+        flow_df = pd.DataFrame(flow_data)
+        st.dataframe(flow_df, use_container_width=True)
+        
+        # Vessel timing analysis
+        fig_vessel_timing = px.bar(
+            x=['Discharge Time', 'Loading Time', 'Target Turnaround'],
+            y=[results['discharge_time_required'], results['loading_time_required'], vessel_ops['turnaround_time']],
+            title="Vessel Timing Analysis (Hours)",
+            labels={'x': 'Operation', 'y': 'Hours'},
+            color=['Actual', 'Actual', 'Target']
+        )
+        st.plotly_chart(fig_vessel_timing, use_container_width=True)
+    
+    with tab2:
         st.write("**Storage Area Requirements**")
         
         storage_data = {
@@ -320,7 +427,7 @@ def results_analysis_page():
         )
         st.plotly_chart(fig_storage, use_container_width=True)
     
-    with tab2:
+    with tab3:
         st.write("**Fixed Building Areas**")
         
         buildings = st.session_state.parameters['fixed_buildings']
@@ -343,7 +450,7 @@ def results_analysis_page():
         fig_buildings.update_layout(xaxis_tickangle=45)
         st.plotly_chart(fig_buildings, use_container_width=True)
     
-    with tab3:
+    with tab4:
         st.write("**Traffic and Operational Analysis**")
         
         traffic_metrics = {
@@ -366,7 +473,7 @@ def results_analysis_page():
         traffic_df = pd.DataFrame(traffic_metrics)
         st.dataframe(traffic_df, use_container_width=True, hide_index=True)
     
-    with tab4:
+    with tab5:
         st.write("**Infrastructure Visualization**")
         
         # Terminal area breakdown chart
