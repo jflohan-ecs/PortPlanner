@@ -174,9 +174,9 @@ def parameter_input_page():
         st.write("**Dwell Time (days) - Car Import**")
         col1, col2, col3 = st.columns(3)
         with col1:
-            car_dwell_import_min = st.number_input("Car Import Min", min_value=1, value=38, step=1)
+            car_dwell_import_min = st.number_input("Car Import Min", min_value=1, value=35, step=1)
         with col2:
-            car_dwell_import_mode = st.number_input("Car Import Mode", min_value=1, value=35, step=1)
+            car_dwell_import_mode = st.number_input("Car Import Mode", min_value=1, value=38, step=1)
         with col3:
             car_dwell_import_max = st.number_input("Car Import Max", min_value=1, value=55, step=1)
         
