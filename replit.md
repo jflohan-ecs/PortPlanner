@@ -2,6 +2,12 @@
 
 This is a Port Terminal Infrastructure Analyzer built with Streamlit - a comprehensive tool for analyzing and calculating infrastructure requirements for automotive port terminals. The application uses vessel operations as the primary driver for infrastructure sizing, allowing users to input vessel specifications, discharge rates, annual schedules, and cargo mix to calculate accurate throughput-based infrastructure requirements. The system covers vessel operations, fixed buildings, road lanes, trade distribution, storage design, and operational factors, generating detailed calculations for storage requirements, building needs, road infrastructure, and operational metrics with interactive visualizations and export capabilities.
 
+## Recent Updates (August 2025)
+- **LLM Integration**: Added OpenAI GPT-4o integration for detailed category definitions and technical explanations
+- **Bill of Quantities (BQ) Export**: Implemented comprehensive BQ generation matching industry standards with sections for BERTH, CAPEX, LAND SIDE, and MARINE SIDE infrastructure
+- **Enhanced User Interface**: Added contextual help buttons with LLM-powered explanations for each parameter category
+- **Professional Export Formats**: Multiple export options including traditional Excel reports, AI-generated Bill of Quantities, and summary reports
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -16,8 +22,10 @@ Preferred communication style: Simple, everyday language.
 
 ## Backend Architecture
 - **Calculation Engine**: Modular `PortCalculations` class that implements vessel-driven algorithms for infrastructure sizing and capacity planning
+- **LLM Integration**: `LLMAssistant` class for OpenAI GPT-4o integration providing category definitions, technical explanations, and BQ item generation
+- **BQ Generation**: `BQGenerator` class for creating professional Bill of Quantities reports with industry-standard formatting
 - **Processing Pipeline**: Vessel operations-driven calculation flow covering annual throughput determination, storage requirements, building requirements, road infrastructure, operational metrics, and total terminal area
-- **Data Flow**: Vessel Operations → Annual Throughput → Infrastructure Sizing → Validation → Calculations → Results → Visualization/Export
+- **Data Flow**: Vessel Operations → Annual Throughput → Infrastructure Sizing → Validation → Calculations → Results → Visualization/Export → BQ Generation
 
 ## Data Processing
 - **Input Handling**: Structured parameter collection across six main categories starting with vessel operations (vessel specs, discharge rates, schedules), followed by infrastructure categories (fixed buildings, road lanes, trade distribution, storage design, operational factors)

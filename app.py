@@ -6,6 +6,18 @@ import plotly.express as px
 from utils.calculations import PortCalculations
 from utils.validators import validate_parameters
 from utils.export import export_results
+from utils.llm_assistant import LLMAssistant
+from utils.bq_generator import BQGenerator
+
+def show_category_help(category_name, context=""):
+    """Display LLM-generated help for a parameter category"""
+    try:
+        llm = LLMAssistant()
+        with st.spinner(f"Getting detailed information about {category_name}..."):
+            definition = llm.get_category_definition(category_name, context)
+        st.info(definition)
+    except Exception as e:
+        st.error(f"Unable to load detailed information: {str(e)}")
 
 def main():
     st.set_page_config(
@@ -64,7 +76,12 @@ def parameter_input_page():
     ])
     
     with tab1:
-        st.subheader("Vessel Operations & Capacity")
+        col_title, col_help = st.columns([4, 1])
+        with col_title:
+            st.subheader("Vessel Operations & Capacity")
+        with col_help:
+            if st.button("ℹ️ Get Help", key="vessel_help", help="Get detailed explanation of vessel operations"):
+                show_category_help("Vessel Operations", "automotive port terminal vessel specifications, capacity planning, and throughput calculations")
         
         st.write("**Primary Vessel Specifications**")
         col1, col2 = st.columns(2)
@@ -113,7 +130,12 @@ def parameter_input_page():
         }
     
     with tab2:
-        st.subheader("Fixed Building Areas (ha)")
+        col_title, col_help = st.columns([4, 1])
+        with col_title:
+            st.subheader("Fixed Building Areas (ha)")
+        with col_help:
+            if st.button("ℹ️ Get Help", key="buildings_help", help="Get detailed explanation of fixed buildings"):
+                show_category_help("Fixed Building Areas", "port terminal building requirements including VPC, CPC, administrative facilities, and operational buildings")
         col1, col2 = st.columns(2)
         
         with col1:
@@ -138,7 +160,12 @@ def parameter_input_page():
         }
     
     with tab3:
-        st.subheader("Road Lanes Configuration")
+        col_title, col_help = st.columns([4, 1])
+        with col_title:
+            st.subheader("Road Lanes Configuration")
+        with col_help:
+            if st.button("ℹ️ Get Help", key="roads_help", help="Get detailed explanation of road infrastructure"):
+                show_category_help("Road Lanes Configuration", "terminal internal road network, HGV circulation, traffic management, and lane design for automotive terminals")
         col1, col2 = st.columns(2)
         
         with col1:
@@ -170,7 +197,12 @@ def parameter_input_page():
         }
     
     with tab4:
-        st.subheader("Trade Distribution Parameters")
+        col_title, col_help = st.columns([4, 1])
+        with col_title:
+            st.subheader("Trade Distribution Parameters")
+        with col_help:
+            if st.button("ℹ️ Get Help", key="trade_help", help="Get detailed explanation of trade distribution"):
+                show_category_help("Trade Distribution", "import/export split ratios, vehicle dwell times, and cargo flow patterns in automotive terminals")
         
         # Import/Export split
         st.write("**Import/Export Split**")
@@ -229,7 +261,12 @@ def parameter_input_page():
         }
     
     with tab5:
-        st.subheader("Storage Design Parameters")
+        col_title, col_help = st.columns([4, 1])
+        with col_title:
+            st.subheader("Storage Design Parameters")
+        with col_help:
+            if st.button("ℹ️ Get Help", key="storage_help", help="Get detailed explanation of storage design"):
+                show_category_help("Storage Design", "vehicle storage density parameters, peak factors, and space utilization for automotive terminals")
         
         # Storage density
         st.write("**Storage Density (units per ha)**")
@@ -255,7 +292,12 @@ def parameter_input_page():
         }
     
     with tab6:
-        st.subheader("Operational Factors")
+        col_title, col_help = st.columns([4, 1])
+        with col_title:
+            st.subheader("Operational Factors")
+        with col_help:
+            if st.button("ℹ️ Get Help", key="operations_help", help="Get detailed explanation of operational factors"):
+                show_category_help("Operational Factors", "multi-deck storage, operational efficiency factors, and terminal performance parameters")
         
         # Multi-deck parameters
         st.write("**Multi-deck Storage**")
@@ -544,7 +586,7 @@ def export_page():
     
     st.write("Export your infrastructure analysis results in various formats:")
     
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
     
     with col1:
         if st.button("📊 Export to Excel", type="primary", use_container_width=True):
@@ -557,6 +599,28 @@ def export_page():
             )
     
     with col2:
+        if st.button("📋 Export Bill of Quantities", type="primary", use_container_width=True):
+            try:
+                bq_generator = BQGenerator()
+                with st.spinner("Generating Bill of Quantities with LLM assistance..."):
+                    bq_df = bq_generator.generate_bq_from_results(st.session_state.results)
+                    bq_excel = bq_generator.export_to_excel(bq_df)
+                
+                st.download_button(
+                    label="Download BQ Report",
+                    data=bq_excel.getvalue(),
+                    file_name=f"port_infrastructure_BQ_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+                
+                # Show BQ preview
+                st.subheader("📋 Bill of Quantities Preview")
+                st.dataframe(bq_df.head(10), use_container_width=True)
+                
+            except Exception as e:
+                st.error(f"Error generating Bill of Quantities: {str(e)}")
+    
+    with col3:
         if st.button("📄 Export Summary Report", type="secondary", use_container_width=True):
             summary_data = export_results(st.session_state.parameters, st.session_state.results, format='summary')
             st.download_button(
