@@ -1,0 +1,51 @@
+MANUAL DOWNLOAD INSTRUCTIONS FOR PORT INFRASTRUCTURE ANALYZER
+================================================================
+
+Since the automatic download isn't working, here are the key files you need to recreate the application:
+
+OPTION 1: Copy Files Manually
+-----------------------------
+You can copy each file content from the Replit interface:
+
+Required Files:
+1. app.py (main application)
+2. utils/calculations.py
+3. utils/validators.py  
+4. utils/export.py
+5. utils/llm_assistant.py
+6. utils/bq_generator.py
+7. pyproject.toml
+8. .streamlit/config.toml
+
+OPTION 2: GitHub Repository
+---------------------------
+I can help you create a GitHub repository for easier access.
+
+OPTION 3: Alternative Download Method
+------------------------------------
+1. Try using a different browser (Chrome, Firefox, Safari)
+2. Clear browser cache and cookies
+3. Disable popup blockers
+4. Check if antivirus is blocking downloads
+5. Try downloading from an incognito/private browser window
+
+OPTION 4: Create New Replit
+---------------------------
+You can fork this Replit project to your own account:
+1. Click "Fork" button in Replit
+2. This creates a copy in your account
+3. You'll have full access to all files
+
+DEPENDENCIES TO INSTALL:
+========================
+pip install streamlit pandas numpy plotly openpyxl openai
+
+ENVIRONMENT VARIABLES:
+=====================
+OPENAI_API_KEY=your_openai_api_key_here
+
+RUN COMMAND:
+============
+streamlit run app.py --server.port 5000
+
+Let me know which option you'd prefer and I can help you with the next steps!

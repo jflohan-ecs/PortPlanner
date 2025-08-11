@@ -24,6 +24,10 @@ args = "Streamlit Port Analyzer"
 task = "workflow.run"
 args = "streamlit_app"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Download Server"
+
 [[workflows.workflow]]
 name = "Streamlit Port Analyzer"
 author = "agent"
@@ -41,9 +45,25 @@ author = "agent"
 task = "shell.exec"
 args = "uv add plotly openpyxl"
 
+[[workflows.workflow]]
+name = "Download Server"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python3 download_server.py"
+waitForPort = 8000
+
+[workflows.workflow.metadata]
+outputType = "console"
+
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 8000
+externalPort = 8000
 
 [agent]
 integrations = ["python_openai==1.0.0"]
