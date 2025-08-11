@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
 import plotly.express as px
+import os
 from utils.calculations import PortCalculations
 from utils.validators import validate_parameters
 from utils.export import export_results
@@ -628,6 +629,20 @@ def export_page():
                 data=summary_data,
                 file_name=f"port_summary_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.txt",
                 mime="text/plain"
+            )
+    
+    # Download complete application
+    st.subheader("📦 Download Complete Application")
+    
+    if os.path.exists("port_infrastructure_analyzer.zip"):
+        with open("port_infrastructure_analyzer.zip", "rb") as zip_file:
+            st.download_button(
+                label="🔽 Download Complete App (ZIP)",
+                data=zip_file.read(),
+                file_name="port_infrastructure_analyzer.zip",
+                mime="application/zip",
+                type="primary",
+                use_container_width=True
             )
     
     # Preview of export data
